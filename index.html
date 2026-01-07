@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f0f2f5; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
+        input, select, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: 1px solid #ddd; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; font-weight: bold; cursor: pointer; }
+        button:disabled { background: #ccc; }
+        #preview { width: 100%; margin-top: 10px; border-radius: 8px; display: none; }
+        .loading { display: none; text-align: center; color: #007bff; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2 style="text-align:center">SCIn 2026 - Test</h2>
+    <input type="text" id="name" placeholder="ชื่อเล่น">
+    <select id="region">
+        <option value="">-- เลือกภาค --</option>
+        <option>BKK</option><option>CR</option><option>ER</option><option>NER</option><option>NR</option><option>SR</option>
+    </select>
+    <select id="status">
+        <option>Check In</option>
+        <option>Check Out</option>
+        <option>Expenses</option>
+    </select>
+    <hr>
+    <label>ถ่ายรูป:</label>
+    <input type="file" id="fileInput" accept="image/*" capture="camera">
+    <img id="preview">
+    
+    <div id="loading" class="loading">⏳ กำลังส่งข้อมูล...</div>
+    <button id="submitBtn" onclick="submitData()">ส่งข้อมูล</button>
+</div>
+
+<script>
+    let base64Img = "";
+
+    document.getElementById('fileInput').onchange = function(e) {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = function() {
+            base64Img = reader.result;
+            const preview = document.getElementById('preview');
+            preview.src = reader.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    };
+
+    function submitData() {
+        const name = document.getElementById('name').value;
+        const region = document.getElementById('region').value;
+        const status = document.getElementById('status').value;
+        const btn = document.getElementById('submitBtn');
+        const loader = document.getElementById('loading');
+
+        if (!name || !region) { alert("กรุณาใส่ชื่อและเลือกภาค"); return; }
+        
+        btn.disabled = true;
+        loader.style.display = 'block';
+
+        const payload = {
+            name: name,
+            region: region,
+            status: status,
+            image: base64Img
+        };
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                loader.style.display = 'none';
+                if (res.success) {
+                    alert("บันทึกสำเร็จ!");
+                    location.reload();
+                } else {
+                    alert("ล้มเหลว: " + res.error);
+                    btn.disabled = false;
+                }
+            })
+            .withFailureHandler(function(err) {
+                loader.style.display = 'none';
+                alert("Error: " + err.message);
+                btn.disabled = false;
+            })
+            .processForm(payload);
+    }
+</script>
+</body>
+</html>
